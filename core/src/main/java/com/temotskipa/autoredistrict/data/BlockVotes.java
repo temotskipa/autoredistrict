@@ -129,11 +129,11 @@ public final class BlockVotes {
                     acc.outside += e.getValue().blocks;
                 }
             }
-            out.put(onlyFips, acc.result(election, source));
+            out.put(onlyFips, acc.result(election, source, onlyFips));
         }
         else {
             for (String fips : tractsByFips.keySet()) {
-                out.put(fips, accs.getOrDefault(fips, new Acc()).result(election, source));
+                out.put(fips, accs.getOrDefault(fips, new Acc()).result(election, source, fips));
             }
         }
         return out;
@@ -201,7 +201,15 @@ public final class BlockVotes {
         long outside;
         double totPop;
         
-        TractVotes result(Election e, String source) {
+        /**
+         * Every count is finite and at least 0, but enough huge ones still add up to infinity. With
+         * no negative counts, a finite D + R total bounds every tract's and district's sum too.
+         */
+        TractVotes result(Election e, String source, String fips) {
+            if (!Double.isFinite(dem + rep) || !Double.isFinite(totPop)) {
+                String state = States.find(fips).map(StateInfo::abbr).orElse(fips);
+                throw new DataException(source + " has counts for " + state + " too large to add up, so it is not a real vote file. Download it again from the Redistricting Data Hub.");
+            }
             return new TractVotes(e, source, byTract, dem, rep, blocks, outside, totPop);
         }
     }

@@ -68,6 +68,24 @@ class BlockVotesTest {
     }
     
     @Test
+    void countsTooLargeToAddUpAreAnError() {
+        String message = "me.csv has counts for ME too large to add up, so it is not a real vote file. Download it again from the Redistricting Data Hub.";
+        // D + R overflows in one block, and D overflows over two blocks.
+        for (String rows : new String[]{"230010001001000,1e308,1e308", "230010001001000,1e308,1\n230010001001001,1e308,1"}) {
+            String csv = "GEOID20,G24PREDHAR,G24PRERTRU\n" + rows + "\n";
+            DataException e = assertThrows(DataException.class, () -> BlockVotes.read2024(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), "me.csv", "23", Set.of("23001000100")), rows);
+            assertEquals(message, e.getMessage(), rows);
+        }
+        String national = """
+                          GEOID20,G20PREDBID,G20PRERTRU,TOT_POP
+                          230010001001000,5,4,1e308
+                          230010001001001,5,4,1e308
+                          """;
+        DataException e = assertThrows(DataException.class, () -> BlockVotes.readNational2020(new ByteArrayInputStream(national.getBytes(StandardCharsets.UTF_8)), "nat.csv", Map.of("23", Set.of("23001000100"))));
+        assertEquals("nat.csv has counts for ME too large to add up, so it is not a real vote file. Download it again from the Redistricting Data Hub.", e.getMessage());
+    }
+
+    @Test
     void negativeVoteCountsAreAnErrorNamingFileAndColumn() {
         String csv = """
                      GEOID20,G24PREDHAR,G24PRERTRU
