@@ -31,7 +31,9 @@ Monte Carlo simulated anneal that flips one unit at a time. Census tracts take t
 	  A spread term then lifts each side's weak seats toward that side's mean share (squared distance, counted only for
 	  seats weaker than the mean), so a party's seats end up about equally safe instead of a few packed seats and many
 	  at the edge of the band. Packed seats count only through the seats they leave weak, so the anneal gives up
-	  compactness to unpack a city only where that makes another seat safer.
+	  compactness to unpack a city only where that makes another seat safer. It applies to a party's seats only when the
+	  request gives that party at least its proportional share: the party a map is drawn against keeps its packed seats,
+	  because packing its voters is what gives the other party the extra seats.
 4. **Contiguity**: a flip that would split the district it leaves is rejected, checked with a fast neighbour test and
    otherwise a bounded simultaneous BFS. If the flip would only cut off a small piece (up to 40 tracts), the tract and
    that piece can move together, so a district with a one-tract-wide tail can still shrink.

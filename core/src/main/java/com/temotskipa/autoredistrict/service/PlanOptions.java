@@ -1,6 +1,7 @@
 package com.temotskipa.autoredistrict.service;
 
 import com.temotskipa.autoredistrict.engine.Annealer;
+import com.temotskipa.autoredistrict.engine.SeatBands;
 
 import java.time.Duration;
 
@@ -49,8 +50,7 @@ public value record PlanOptions(Integer demSeats, double minMargin, int seeds, l
      * The proportional default: round(D two-party share x k), clamped to 0..k.
      */
     public static int proportional(double demShare, int k) {
-        long n = Math.round(demShare * k);
-        return Math.clamp(n, 0, k);
+        return SeatBands.proportional(demShare, k);
     }
     
     public PlanOptions withDemSeats(Integer n) {

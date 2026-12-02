@@ -19,7 +19,11 @@ import java.util.Arrays;
  *       near the edge of the band. Packed seats are not penalised themselves, only through the
  *       seats they leave weak, so the anneal gives up compactness to unpack them only where that
  *       makes another seat safer. The sides are taken by rank, and a side's mean is inside its
- *       band whenever every seat is, so the spread never pulls a seat out of its band.</li>
+ *       band whenever every seat is, so the spread never pulls a seat out of its band.
+ *       <p>The spread evens out a party's seats only when the request gives that party at least
+ *       its proportional share. A party pushed below its share is the one the map is drawn
+ *       against: packing its voters is how the other party gets the extra seats, so evening out
+ *       its seats would work against the request. A proportional request evens out both.</li>
  * </ul>
  */
 public final class SeatBands {
@@ -42,16 +46,24 @@ public final class SeatBands {
     }
     
     /**
+     * The proportional D seats: round(D two-party share x k), clamped to 0..k.
+     */
+    public static int proportional(double demShare, int k) {
+        long n = Math.round(demShare * k);
+        return Math.clamp(n, 0, k);
+    }
+    
+    /**
      * Weight of the spread against the band penalty.
      */
     static final double SPREAD_WEIGHT = 0.2;
     
     /**
      * The whole term, band penalty plus weighted spread, for shares sorted ascending (the last
-     * {@code demSeats} are the D seats).
+     * {@code demSeats} are the D seats; {@code proportional} D seats would be proportional).
      */
-    public static double termSorted(double[] ascending, int k, int demSeats, double hi, double lo) {
-        return penaltySorted(ascending, k, demSeats, hi, lo) + SPREAD_WEIGHT * spreadSorted(ascending, k, demSeats);
+    public static double termSorted(double[] ascending, int k, int demSeats, int proportional, double hi, double lo) {
+        return penaltySorted(ascending, k, demSeats, hi, lo) + SPREAD_WEIGHT * spreadSorted(ascending, k, demSeats, proportional);
     }
     
     /**
@@ -72,12 +84,20 @@ public final class SeatBands {
     }
     
     /**
-     * Spread for shares sorted ascending: the sum, over both sides, of the squared distance from
-     * the side's mean of each seat weaker than that mean, in percentage points.
+     * Spread for shares sorted ascending: the sum, over the sides that get at least their
+     * proportional share, of the squared distance from the side's mean of each seat weaker than
+     * that mean, in percentage points.
      */
-    public static double spreadSorted(double[] ascending, int k, int demSeats) {
+    public static double spreadSorted(double[] ascending, int k, int demSeats, int proportional) {
         int firstD = k - demSeats;
-        return sideSpread(ascending, 0, firstD, 1) + sideSpread(ascending, firstD, k, -1);
+        double spread = 0;
+        if (demSeats <= proportional) {
+            spread += sideSpread(ascending, 0, firstD, 1);
+        }
+        if (demSeats >= proportional) {
+            spread += sideSpread(ascending, firstD, k, -1);
+        }
+        return spread;
     }
     
     /**
@@ -116,10 +136,10 @@ public final class SeatBands {
     /**
      * Spread for shares in any order.
      */
-    public static double spread(double[] shares, int demSeats) {
+    public static double spread(double[] shares, int demSeats, int proportional) {
         double[] sorted = shares.clone();
         Arrays.sort(sorted);
-        return spreadSorted(sorted, sorted.length, demSeats);
+        return spreadSorted(sorted, sorted.length, demSeats, proportional);
     }
     
     /**

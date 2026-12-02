@@ -87,6 +87,7 @@ public final class Districting {
     private double wTens;
     private double wElec;
     private int demSeats;
+    private int proportional;
     private double hi = 0.5;
     private double lo = 0.5;
     private double popSum;
@@ -278,7 +279,7 @@ public final class Districting {
         }
         System.arraycopy(share, 0, sorted, 0, k);
         Arrays.sort(sorted);
-        elecPen = SeatBands.termSorted(sorted, k, demSeats, hi, lo);
+        elecPen = SeatBands.termSorted(sorted, k, demSeats, proportional, hi, lo);
     }
     
     private double popTermOf(long p) {
@@ -308,6 +309,13 @@ public final class Districting {
             throw new IllegalArgumentException("dem seats " + demSeats + " outside 0.." + k);
         }
         this.demSeats = demSeats;
+        double totalDem = 0;
+        double totalRep = 0;
+        for (int i = 0; i < n; i++) {
+            totalDem += udem[i];
+            totalRep += urep[i];
+        }
+        this.proportional = SeatBands.proportional(shareOf(totalDem, totalRep), k);
         this.hi = SeatBands.hi(marginPoints);
         this.lo = SeatBands.lo(marginPoints);
         recomputeTerms();
@@ -408,7 +416,7 @@ public final class Districting {
         double delta = wPop * (pPopTA + pPopTB - popTerm[a] - popTerm[b]) + wComp * (pCompA + pCompB - compTerm[a] - compTerm[b]) + wTens * (pTensA + pTensB - tensTerm[a] - tensTerm[b]);
         if (wElec != 0) {
             SeatBands.replaceTwo(sorted, k, share[a], share[b], pShareA, pShareB, scratch);
-            pElec = SeatBands.termSorted(scratch, k, demSeats, hi, lo);
+            pElec = SeatBands.termSorted(scratch, k, demSeats, proportional, hi, lo);
             pElecValid = true;
             delta += wElec * (pElec - elecPen);
         }
@@ -493,7 +501,7 @@ public final class Districting {
         tensTerm[b] = pTensB;
         if (!pElecValid) {
             SeatBands.replaceTwo(sorted, k, share[a], share[b], pShareA, pShareB, scratch);
-            pElec = SeatBands.termSorted(scratch, k, demSeats, hi, lo);
+            pElec = SeatBands.termSorted(scratch, k, demSeats, proportional, hi, lo);
         }
         double[] t = sorted;
         sorted = scratch;
@@ -831,7 +839,7 @@ public final class Districting {
         double delta = wPop * (popA + popB - popTerm[a] - popTerm[b]) + wComp * (compA + compB - compTerm[a] - compTerm[b]) + wTens * (tensA + tensB - tensTerm[a] - tensTerm[b]);
         if (wElec != 0) {
             SeatBands.replaceTwo(sorted, k, share[a], share[b], shareOf(dem[a] - dd, rep[a] - dr), shareOf(dem[b] + dd, rep[b] + dr), scratch);
-            delta += wElec * (SeatBands.termSorted(scratch, k, demSeats, hi, lo) - elecPen);
+            delta += wElec * (SeatBands.termSorted(scratch, k, demSeats, proportional, hi, lo) - elecPen);
         }
         return delta / k;
     }

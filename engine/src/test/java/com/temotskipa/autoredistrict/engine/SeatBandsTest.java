@@ -45,25 +45,34 @@ class SeatBandsTest {
     
     @Test
     void spreadIsZeroWhenEachSidesSeatsAreEqual() {
-        assertEquals(0.0, SeatBands.spread(new double[]{0.30, 0.30, 0.60, 0.60}, 2), 1e-9);
-        assertEquals(0.0, SeatBands.spread(new double[]{0.65, 0.65, 0.65}, 3), 1e-9);
+        assertEquals(0.0, SeatBands.spread(new double[]{0.30, 0.30, 0.60, 0.60}, 2, 2), 1e-9);
+        assertEquals(0.0, SeatBands.spread(new double[]{0.65, 0.65, 0.65}, 3, 3), 1e-9);
         // A side of one seat has nothing to spread.
-        assertEquals(0.0, SeatBands.spread(new double[]{0.20, 0.70}, 1), 1e-9);
+        assertEquals(0.0, SeatBands.spread(new double[]{0.20, 0.70}, 1, 1), 1e-9);
     }
     
     @Test
     void spreadMeasuresTheWeakSeatsOfEachSideFromItsOwnMean() {
         // R side 30 and 40 (mean 35): the 40 is the weaker R seat. D side 60 and 70 (mean 65):
         // the 60 is the weaker D seat. Each is 5 points off; the safer seats don't count.
-        assertEquals(50.0, SeatBands.spread(new double[]{0.70, 0.30, 0.60, 0.40}, 2), 1e-9);
+        assertEquals(50.0, SeatBands.spread(new double[]{0.70, 0.30, 0.60, 0.40}, 2, 2), 1e-9);
+    }
+    
+    @Test
+    void theSpreadLeavesAloneThePartyTheMapIsDrawnAgainst() {
+        // R side 20 and 45 (the 45 is 12.5 points weak), D side 55 and 60 (the 55 is 2.5 weak).
+        double[] shares = {0.20, 0.45, 0.55, 0.60};
+        assertEquals(162.5, SeatBands.spread(shares, 2, 2), 1e-9, "proportional: both sides");
+        assertEquals(6.25, SeatBands.spread(shares, 2, 1), 1e-9, "2 D where 1 is proportional: D seats only");
+        assertEquals(156.25, SeatBands.spread(shares, 2, 3), 1e-9, "2 D where 3 is proportional: R seats only");
     }
     
     @Test
     void aPackedSeatCountsOnlyThroughTheSeatsItLeavesWeak() {
         // Same mean (60) on the D side: one packed seat and two equal ones 5 points under it,
         // against two equal seats and one marginal seat 10 points under.
-        double packed = SeatBands.spread(new double[]{0.55, 0.55, 0.70}, 3);
-        double marginal = SeatBands.spread(new double[]{0.50, 0.65, 0.65}, 3);
+        double packed = SeatBands.spread(new double[]{0.55, 0.55, 0.70}, 3, 3);
+        double marginal = SeatBands.spread(new double[]{0.50, 0.65, 0.65}, 3, 3);
         assertEquals(50.0, packed, 1e-9);
         assertEquals(100.0, marginal, 1e-9);
     }
@@ -76,7 +85,7 @@ class SeatBandsTest {
         double hi = SeatBands.hi(2.0);
         double lo = SeatBands.lo(2.0);
         assertEquals(0.0, SeatBands.penaltySorted(packed, 3, 3, hi, lo), 0.0);
-        assertTrue(SeatBands.termSorted(even, 3, 3, hi, lo) < SeatBands.termSorted(packed, 3, 3, hi, lo));
+        assertTrue(SeatBands.termSorted(even, 3, 3, 3, hi, lo) < SeatBands.termSorted(packed, 3, 3, 3, hi, lo));
     }
     
     @Test
